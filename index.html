@@ -1,1 +1,688 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Einstein: 3D Color Book | Living Light & Cosmic Quiz</title>
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+            color: #f0e6d2;
+            background-color: #030318;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        .content {
+            position: relative;
+            z-index: 10;
+            pointer-events: auto;
+            width: 100%;
+            min-height: 100vh;
+            backdrop-filter: blur(2px);
+        }
+        /* Hero */
+        .hero {
+            height: 30vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: radial-gradient(circle at center, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.7) 100%);
+        }
+        .hero h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3rem;
+            letter-spacing: 4px;
+            text-shadow: 0 0 30px rgba(255, 100, 150, 0.9), 0 0 15px rgba(0,255,255,0.5);
+            animation: fadeInUp 1s ease;
+        }
+        .hero .sub { font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.9; }
+        .hero .quote {
+            max-width: 600px;
+            margin-top: 0.6rem;
+            font-style: italic;
+            background: rgba(0,0,0,0.55);
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            border-left: 4px solid #ff66aa;
+            font-size: 0.8rem;
+        }
+        /* Tabs */
+        .tabs-container {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding: 0.6rem 1rem;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 100, 150, 0.5);
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            padding: 0.5rem 1.2rem;
+            border-radius: 50px;
+            color: #ffccaa;
+            cursor: pointer;
+            font-family: 'Cinzel', serif;
+            transition: 0.3s;
+        }
+        .tab-btn i { margin-right: 6px; }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #ff66aa, #aa66ff);
+            color: #0a0a1a;
+            box-shadow: 0 0 15px rgba(255, 100, 170, 0.8);
+        }
+        .tab-panel {
+            display: none;
+            padding: 1.5rem 1rem;
+            animation: fadeIn 0.4s ease;
+        }
+        .tab-panel.active-panel { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .container { max-width: 1300px; margin: 0 auto; }
+        .section-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            text-align: center;
+            background: linear-gradient(135deg, #ffaa66, #ff66cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #ff66aa;
+            display: inline-block;
+            padding-bottom: 0.2rem;
+        }
+        .title-wrap { text-align: center; margin-bottom: 1rem; }
+
+        /* ===== 3D BOOK WITH COLOR LIGHT EFFECTS ===== */
+        .book-3d-wrapper {
+            display: flex;
+            justify-content: center;
+            perspective: 2000px;
+            margin: 1rem auto;
+        }
+        .real-book {
+            width: 100%;
+            max-width: 1100px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+            animation: bookGlow 3s infinite alternate;
+        }
+        @keyframes bookGlow {
+            0% { filter: drop-shadow(0 0 8px rgba(255, 100, 150, 0.5)); }
+            100% { filter: drop-shadow(0 0 25px rgba(100, 150, 255, 0.8)); }
+        }
+        .real-book.flipped { transform: rotateY(-180deg); }
+        .book-cover, .book-back {
+            width: 100%;
+            background: linear-gradient(145deg, #2a1a2a, #1a0a2a);
+            border-radius: 18px;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.7), 0 0 0 2px rgba(255, 100, 150, 0.6);
+            backface-visibility: hidden;
+            padding: 1.8rem;
+            min-height: 540px;
+        }
+        .book-cover { transform: rotateY(0deg); background: linear-gradient(135deg, #2a1f2a, #1a0f2a); }
+        .book-back {
+            transform: rotateY(180deg);
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: linear-gradient(135deg, #1a0f2a, #0a0520);
+        }
+        .page-header-3d {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #ffaa88, #ff88cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            border-bottom: 1px solid #ff88aa;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+        .page-flex { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+        .page-text {
+            flex: 2;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            text-align: justify;
+            color: #f0ddcc;
+            text-shadow: 0 0 3px rgba(0,0,0,0.5);
+        }
+        .page-image {
+            flex: 1;
+            text-align: center;
+        }
+        .page-image img {
+            max-width: 100%;
+            border-radius: 14px;
+            box-shadow: 0 8px 25px rgba(255, 100, 150, 0.4);
+            max-height: 260px;
+            object-fit: cover;
+            border: 2px solid #ff66aa;
+            transition: 0.3s;
+        }
+        .page-image img:hover { transform: scale(1.02); box-shadow: 0 0 20px #ff66aa; }
+        .book-navigation {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .nav-btn {
+            background: linear-gradient(135deg, #ff66aa, #aa66ff);
+            color: #fff;
+            border: none;
+            padding: 0.5rem 1.8rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: 0.3s;
+            box-shadow: 0 0 10px rgba(255, 100, 170, 0.5);
+        }
+        .nav-btn:hover { transform: scale(1.05); box-shadow: 0 0 20px #ff66aa; }
+        .flip-hint { text-align: center; margin-top: 0.8rem; font-size: 0.7rem; opacity: 0.8; color: #ffaaee; }
+
+        /* Quiz Section */
+        .quiz-photo-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+        .quiz-panel {
+            flex: 2;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 40px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 100, 150, 0.6);
+            backdrop-filter: blur(5px);
+        }
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            background: rgba(255, 100, 150, 0.2);
+            padding: 0.8rem;
+            border-radius: 28px;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: #ffccdd;
+        }
+        .answers-3d {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .answer-card {
+            background: rgba(30, 20, 45, 0.95);
+            border-radius: 18px;
+            padding: 0.7rem;
+            text-align: center;
+            cursor: pointer;
+            border: 1px solid #ff66aa77;
+            transition: 0.2s;
+        }
+        .answer-card:hover { transform: translateY(-2px); background: rgba(255, 100, 150, 0.3); border-color: #ff66aa; }
+        .answer-card.selected-correct { background: #2a6b2a; box-shadow: 0 0 10px #8bc34a; }
+        .answer-card.selected-wrong { background: #8b2a2a; }
+        .quiz-feedback { margin: 0.8rem 0; text-align: center; font-weight: bold; color: #ffaa88; }
+        .quiz-stats { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+        .next-quiz-btn { background: linear-gradient(135deg, #ff66aa, #aa66ff); color: #000; border: none; padding: 0.6rem; border-radius: 60px; font-weight: bold; width: 100%; margin-top: 1rem; cursor: pointer; }
+        .restart-quiz { background: transparent; border: 1px solid #ff66aa; color: #ff66aa; padding: 0.2rem 0.8rem; border-radius: 30px; cursor: pointer; }
+        .photo-panel {
+            flex: 1;
+            min-width: 250px;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 40px;
+            padding: 1.2rem;
+            text-align: center;
+            border: 1px solid #ff66aa;
+        }
+        .photo-panel img { width: 100%; border-radius: 20px; max-height: 220px; object-fit: cover; margin-bottom: 0.5rem; border: 2px solid #ff66aa; }
+        .prize-badge-mini { font-size: 2.5rem; margin-top: 0.5rem; }
+        .creator-credit {
+            text-align: center;
+            margin-top: 1rem;
+            padding: 0.5rem;
+            background: rgba(0,0,0,0.7);
+            border-radius: 40px;
+            font-size: 0.75rem;
+            border: 1px solid #ff66aa;
+        }
+        footer { text-align: center; padding: 0.8rem; background: rgba(0,0,0,0.9); font-size: 0.7rem; margin-top: 1rem; border-top: 1px solid #ff66aa; }
+        @media (max-width: 780px) {
+            .hero h1 { font-size: 2rem; }
+            .answers-3d { grid-template-columns: 1fr; }
+            .page-flex { flex-direction: column; }
+        }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(25px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div class="content">
+    <div class="hero">
+        <h1>ALBERT EINSTEIN</h1>
+        <div class="sub">The Most Powerful Mind in History</div>
+        <div class="quote"><i class="fas fa-quote-left"></i> Imagination is more important than knowledge. <i class="fas fa-quote-right"></i></div>
+    </div>
+
+    <div class="tabs-container">
+        <button class="tab-btn active" data-tab="book"><i class="fas fa-book-open"></i> 3D Color Book</button>
+        <button class="tab-btn" data-tab="quiz"><i class="fas fa-brain"></i> Cosmic Quiz & Prizes</button>
+    </div>
+
+    <!-- TAB 1: 3D COLOR BOOK -->
+    <div id="book" class="tab-panel active-panel">
+        <div class="container">
+            <div class="title-wrap"><div class="section-title"><i class="fas fa-lightbulb"></i> Living Color Book · Touch to Flip</div></div>
+            <div class="book-3d-wrapper">
+                <div class="real-book" id="real3dBook">
+                    <div class="book-cover" id="frontSide">
+                        <div class="page-header-3d">✦ Einstein's Eternal Wisdom ✦</div>
+                        <div class="page-flex" id="frontPageContent"></div>
+                    </div>
+                    <div class="book-back" id="backSide">
+                        <div class="page-header-3d">✦ Continued Legacy ✦</div>
+                        <div class="page-flex" id="backPageContent"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="book-navigation">
+                <button class="nav-btn" id="prevPageBtn"><i class="fas fa-arrow-left"></i> Previous Page</button>
+                <button class="nav-btn" id="nextPageBtn">Next Page <i class="fas fa-arrow-right"></i></button>
+            </div>
+            <div class="flip-hint"><i class="fas fa-hand-pointer"></i> ✨ Click/tap on the glowing book to flip it! Buttons turn pages. ✨</div>
+            <div class="creator-credit">
+                <i class="fas fa-code"></i> Created by <strong>Akshay Kumar</strong> from <strong>Kortlagudem Village</strong> · Color Light Edition
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: QUIZ + PRIZE PHOTOS -->
+    <div id="quiz" class="tab-panel">
+        <div class="container">
+            <div class="title-wrap"><div class="section-title"><i class="fas fa-camera"></i> 20 Questions · Unlock Cosmic Photos</div></div>
+            <div class="quiz-photo-grid">
+                <div class="quiz-panel">
+                    <div class="question-text" id="questionText">Loading wisdom...</div>
+                    <div class="answers-3d" id="answersContainer"></div>
+                    <div class="quiz-feedback" id="quizFeedback"></div>
+                    <div class="quiz-stats">
+                        <span><i class="fas fa-star"></i> Score: <span id="scoreValue">0</span> / <span id="totalQuestionsSpan">20</span></span>
+                        <span><i class="fas fa-question-circle"></i> Q<span id="currentQNum">1</span>/20</span>
+                        <button class="restart-quiz" id="restartQuizBtn"><i class="fas fa-sync-alt"></i> Restart</button>
+                    </div>
+                    <button class="next-quiz-btn" id="nextQuizBtn">Next Question →</button>
+                </div>
+                <div class="photo-panel">
+                    <div class="photo-title"><i class="fas fa-image"></i> Prize Gallery</div>
+                    <img id="prizePhoto" src="https://upload.wikimedia.org/wikipedia/commons/3/3e/Einstein_1921_by_F_Schmutzer_-_restoration.jpg" alt="Prize">
+                    <div class="prize-badge-mini" id="prizeBadgeMini">📖✨</div>
+                    <p style="margin-top: 0.5rem; font-size: 0.75rem;">⭐ Each correct answer unlocks a new photo.<br>20/20 reveals ALL cosmic images!</p>
+                    <div id="winMessage" style="font-weight: bold; color: #ff88cc; margin-top: 0.5rem; font-size:0.8rem;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p><i class="fas fa-book-open"></i> 3D Color Flip Book · 20 Cosmic Questions · Akshay Kumar, Kortlagudem</p>
+    </footer>
+</div>
+
+<!-- Three.js Background: Dynamic Colorful Lighting + Moon/Earth/Einstein -->
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+        }
+    }
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050520);
+    scene.fog = new THREE.FogExp2(0x050520, 0.0015);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 1.2, 13);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const renderScene = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.0, 0.4, 0.7);
+    bloomPass.threshold = 0.1;
+    bloomPass.strength = 0.6;
+    const effectComposer = new EffectComposer(renderer);
+    effectComposer.addPass(renderScene);
+    effectComposer.addPass(bloomPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.2;
+    controls.enableZoom = true;
+    controls.target.set(0, 0, 0);
+
+    // Colorful dynamic lights
+    const ambient = new THREE.AmbientLight(0x1a1a3e);
+    scene.add(ambient);
+    const mainLight = new THREE.DirectionalLight(0xffccaa, 1.0);
+    mainLight.position.set(2, 4, 5);
+    scene.add(mainLight);
+    
+    const colorLight1 = new THREE.PointLight(0xff66aa, 0.8);
+    colorLight1.position.set(2, 1, 3);
+    scene.add(colorLight1);
+    const colorLight2 = new THREE.PointLight(0x66ffaa, 0.6);
+    colorLight2.position.set(-2, 1.5, 4);
+    scene.add(colorLight2);
+    const colorLight3 = new THREE.PointLight(0xaa66ff, 0.7);
+    colorLight3.position.set(1, -1, 5);
+    scene.add(colorLight3);
+    
+    // Moon, Earth, Einstein Group with color emissive
+    const moonGeometry = new THREE.SphereGeometry(1.3, 128, 128);
+    const moonMaterial = new THREE.MeshStandardMaterial({ color: 0xd4b87a, roughness: 0.7, emissive: 0x442200, emissiveIntensity: 0.2 });
+    const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
+    scene.add(moonMesh);
+    
+    const earthGeometry = new THREE.SphereGeometry(1.4, 128, 128);
+    const earthMaterial = new THREE.MeshStandardMaterial({ color: 0x4a8aaa, emissive: 0x004466 });
+    const earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
+    earthMesh.visible = false;
+    scene.add(earthMesh);
+    
+    const einsteinGroup = new THREE.Group();
+    const coreGlow = new THREE.Mesh(new THREE.SphereGeometry(0.8, 64, 64), new THREE.MeshStandardMaterial({ color: 0xffaa66, emissive: 0xff4422, emissiveIntensity: 0.8 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 64, 200), new THREE.MeshStandardMaterial({ color: 0xff88aa, emissive: 0xff2288 }));
+    ring.rotation.x = Math.PI / 2;
+    einsteinGroup.add(coreGlow);
+    einsteinGroup.add(ring);
+    scene.add(einsteinGroup);
+    einsteinGroup.visible = false;
+    
+    // Colorful starfield
+    const starField = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xffaacc, size: 0.07, blending: THREE.AdditiveBlending }));
+    const starPos = [];
+    for (let i = 0; i < 1800; i++) starPos.push((Math.random() - 0.5) * 240, (Math.random() - 0.5) * 130, (Math.random() - 0.5) * 90 - 45);
+    starField.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starPos), 3));
+    scene.add(starField);
+    
+    let time = 0;
+    function animateScene() {
+        requestAnimationFrame(animateScene);
+        time += 0.008;
+        // Animate color lights
+        colorLight1.intensity = 0.7 + Math.sin(time * 1.5) * 0.3;
+        colorLight2.intensity = 0.6 + Math.cos(time * 1.2) * 0.4;
+        colorLight3.intensity = 0.7 + Math.sin(time * 1.8) * 0.3;
+        
+        moonMesh.rotation.y = time * 0.07;
+        earthMesh.rotation.y = time * 0.05;
+        einsteinGroup.rotation.y = time * 0.1;
+        starField.rotation.y += 0.0003;
+        controls.update();
+        effectComposer.render();
+    }
+    animateScene();
+    
+    window.updateCosmicByScore = (score) => {
+        if (score >= 20) {
+            moonMesh.visible = false; earthMesh.visible = false; einsteinGroup.visible = true;
+        } else if (score >= 10) {
+            moonMesh.visible = false; earthMesh.visible = true; einsteinGroup.visible = false;
+            earthMaterial.emissiveIntensity = 0.2 + (score - 10) * 0.06;
+        } else if (score >= 5) {
+            moonMesh.visible = true; earthMesh.visible = false; einsteinGroup.visible = false;
+            moonMaterial.emissiveIntensity = 0.2 + (score - 5) * 0.05;
+        } else {
+            moonMesh.visible = true; earthMesh.visible = false; einsteinGroup.visible = false;
+            moonMaterial.emissiveIntensity = 0.1;
+        }
+    };
+    window.updateCosmicByScore(0);
+</script>
+
+<script type="module">
+    // ========== 3D COLOR BOOK (Page Turning & Flip) ==========
+    const bookData = [
+        { title: "🌟 Early Life (1879–1900)", content: "Albert Einstein was born on 14 March 1879 in Ulm, Germany, into a Jewish family. He started speaking late, around age four. At age five, his father showed him a pocket compass — the invisible forces guiding the needle deeply fascinated him and sparked his lifelong curiosity. He hated rigid German schools but excelled in math and physics. He graduated from the Swiss Federal Polytechnic in Zürich in 1900.", img: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Einstein_1921_by_F_Schmutzer_-_restoration.jpg" },
+        { title: "⚛️ Miracle Year & Relativity (1905)", content: "While working at the Swiss Patent Office, 26-year-old Einstein published four groundbreaking papers in 1905 — the Annus Mirabilis. These covered: Photoelectric Effect (quantum theory), Brownian Motion (proof of atoms), Special Relativity (space and time relative to light), and E=mc². In 1915, he unveiled General Relativity, describing gravity as spacetime curvature, predicting black holes.", img: "https://cdn.britannica.com/30/150930-050-9FEC8B2E/Albert-Einstein-1947.jpg" },
+        { title: "🏆 Nobel Prize & Global Icon", content: "Einstein became a professor in Zurich, Prague, and Berlin. In 1919, a solar eclipse confirmed his General Relativity predictions, making him a worldwide icon. He received the Nobel Prize in Physics in 1921 for the photoelectric effect. He traveled globally advocating pacifism. He divorced Mileva Marić and married his cousin Elsa Löwenthal.", img: "https://upload.wikimedia.org/wikipedia/commons/d/d3/Albert_Einstein_Head.jpg" },
+        { title: "🌍 Exile & Eternal Legacy", content: "In 1933, with Hitler's rise, Einstein fled Nazi Germany forever. He joined the Institute for Advanced Study in Princeton, becoming a US citizen in 1940. In 1939, he signed a letter urging atomic research — leading to the Manhattan Project, a decision he later regretted. He spent final years advocating peace. Einstein died on 18 April 1955, leaving a legacy that transformed physics.", img: "https://www.thoughtco.com/thmb/2EoF7j3Lt8fFvS6kR9h2vP4z5y0=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/einstein-blackboard-58b6f2bb5f9b58af5c5e9b7b.jpg" }
+    ];
+    
+    let currentPageIdx = 0;
+    let isFlipped = false;
+    const bookElement = document.getElementById('real3dBook');
+    const frontContainer = document.getElementById('frontPageContent');
+    const backContainer = document.getElementById('backPageContent');
+    
+    function updateBookContent() {
+        const frontData = bookData[currentPageIdx];
+        const backData = bookData[(currentPageIdx + 1) % bookData.length];
+        frontContainer.innerHTML = `
+            <div class="page-text">${frontData.content}</div>
+            <div class="page-image"><img src="${frontData.img}" alt="Einstein"></div>
+        `;
+        backContainer.innerHTML = `
+            <div class="page-text">${backData.content}</div>
+            <div class="page-image"><img src="${backData.img}" alt="Einstein"></div>
+        `;
+        if (isFlipped) {
+            bookElement.classList.remove('flipped');
+            isFlipped = false;
+        }
+    }
+    
+    function nextPage() { currentPageIdx = (currentPageIdx + 1) % bookData.length; updateBookContent(); }
+    function prevPage() { currentPageIdx = (currentPageIdx - 1 + bookData.length) % bookData.length; updateBookContent(); }
+    
+    const bookWrapper = document.querySelector('.book-3d-wrapper');
+    bookWrapper.addEventListener('click', (e) => {
+        if (e.target.closest('.nav-btn')) return;
+        bookElement.classList.toggle('flipped');
+        isFlipped = !isFlipped;
+    });
+    
+    document.getElementById('prevPageBtn').addEventListener('click', prevPage);
+    document.getElementById('nextPageBtn').addEventListener('click', nextPage);
+    updateBookContent();
+    
+    // ========== 20 QUIZ QUESTIONS ==========
+    const quizData = [
+        { question: "What is Einstein's most famous equation?", options: ["F = ma", "E = mc²", "E = hf", "PV = nRT"], correct: 1 },
+        { question: "Which year is known as Einstein's 'Annus Mirabilis'?", options: ["1905", "1915", "1921", "1895"], correct: 0 },
+        { question: "General Relativity describes gravity as?", options: ["Force", "Spacetime curvature", "Quantum exchange", "Magnetism"], correct: 1 },
+        { question: "Nobel Prize was for which discovery?", options: ["Special Relativity", "General Relativity", "Photoelectric Effect", "Brownian Motion"], correct: 2 },
+        { question: "Einstein's quote: 'God does not play ___'", options: ["Chess", "Cards", "Dice", "Lottery"], correct: 2 },
+        { question: "Prediction of General Relativity?", options: ["Black holes", "Gravitational waves", "Time dilation", "All of above"], correct: 3 },
+        { question: "Offered presidency of which country in 1952?", options: ["USA", "Germany", "Israel", "Switzerland"], correct: 2 },
+        { question: "What does 'c' in E=mc² stand for?", options: ["Curvature", "Constant", "Speed of light", "Cosmic"], correct: 2 },
+        { question: "Einstein's first job after graduation?", options: ["Professor", "Patent clerk", "Lab assistant", "Teacher"], correct: 1 },
+        { question: "Bose-Einstein statistics co-creator?", options: ["Bohr", "Heisenberg", "Satyendra Bose", "Dirac"], correct: 2 },
+        { question: "Einstein's brain had more...", options: ["Neurons", "Glial cells", "Synapses", "Size"], correct: 1 },
+        { question: "1905 special relativity paper name?", options: ["On Electrodynamics of Moving Bodies", "Heuristic View", "Inertia of Energy", "Quantum Light"], correct: 0 },
+        { question: "Immigrated to USA in?", options: ["1930", "1933", "1936", "1939"], correct: 1 },
+        { question: "Letter to FDR about?", options: ["Atomic bomb", "Neutron bomb", "Laser", "Radar"], correct: 0 },
+        { question: "Estimated IQ?", options: ["160", "180", "200+", "140"], correct: 2 },
+        { question: "Light bending proven by?", options: ["Michelson-Morley", "Eddington 1919", "Double-slit", "Cavendish"], correct: 1 },
+        { question: "Einstein-Szilard patented a?", options: ["Refrigerator", "Reactor", "Gyroscope", "Laser"], correct: 0 },
+        { question: "Princeton institute name?", options: ["IAS", "MIT", "Caltech", "Harvard"], correct: 0 },
+        { question: "Last words language?", options: ["German", "English", "French", "Unknown (nurse didn't understand)"], correct: 3 },
+        { question: "Spooky action at a distance?", options: ["Entanglement", "Tunneling", "Relativity", "Photons"], correct: 0 }
+    ];
+    
+    const prizePhotos = [
+        "https://upload.wikimedia.org/wikipedia/commons/3/3e/Einstein_1921_by_F_Schmutzer_-_restoration.jpg",
+        "https://cdn.britannica.com/30/150930-050-9FEC8B2E/Albert-Einstein-1947.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/d/d3/Albert_Einstein_Head.jpg",
+        "https://www.thoughtco.com/thmb/2EoF7j3Lt8fFvS6kR9h2vP4z5y0=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/einstein-blackboard-58b6f2bb5f9b58af5c5e9b7b.jpg"
+    ];
+    
+    let currentQ = 0, score = 0, answered = false;
+    const questionEl = document.getElementById('questionText');
+    const answersDiv = document.getElementById('answersContainer');
+    const feedbackDiv = document.getElementById('quizFeedback');
+    const scoreSpan = document.getElementById('scoreValue');
+    const totalSpan = document.getElementById('totalQuestionsSpan');
+    const currentQSpan = document.getElementById('currentQNum');
+    const nextBtnQuiz = document.getElementById('nextQuizBtn');
+    const restartBtnQuiz = document.getElementById('restartQuizBtn');
+    const prizePhotoImg = document.getElementById('prizePhoto');
+    const prizeBadgeMini = document.getElementById('prizeBadgeMini');
+    const winMessageDiv = document.getElementById('winMessage');
+    
+    totalSpan.innerText = quizData.length;
+    
+    function updatePrizeGallery() {
+        if (window.updateCosmicByScore) window.updateCosmicByScore(score);
+        if (score === 20) {
+            prizePhotoImg.src = prizePhotos[0];
+            prizeBadgeMini.innerHTML = "🏆✨ COMPLETE COSMIC PRIZE ✨🏆";
+            winMessageDiv.innerHTML = "🎉 20/20! ALL PRIZE PHOTOS UNLOCKED! 🎉";
+        } else if (score >= 15) {
+            prizePhotoImg.src = prizePhotos[3];
+            prizeBadgeMini.innerHTML = "🌌 COSMIC RADIANCE";
+            winMessageDiv.innerHTML = "15+ correct! Cosmic power grows. Reach 20!";
+        } else if (score >= 10) {
+            prizePhotoImg.src = prizePhotos[2];
+            prizeBadgeMini.innerHTML = "🌙 MOONLIGHT PRIZE";
+            winMessageDiv.innerHTML = "10+ correct! The moon glows. Keep answering!";
+        } else if (score >= 5) {
+            prizePhotoImg.src = prizePhotos[1];
+            prizeBadgeMini.innerHTML = "📖✨ BOOK PRIZE";
+            winMessageDiv.innerHTML = "5+ correct! A prize photo appears...";
+        } else {
+            prizePhotoImg.src = prizePhotos[0];
+            prizeBadgeMini.innerHTML = "📖🌑 DARK BOOK";
+            winMessageDiv.innerHTML = "Answer correctly to unveil cosmic prize photos!";
+        }
+        if (score === 20) prizePhotoImg.style.boxShadow = "0 0 20px #ff66aa";
+        else prizePhotoImg.style.boxShadow = "none";
+    }
+    
+    function loadQuiz() {
+        answered = false;
+        const q = quizData[currentQ];
+        questionEl.innerText = q.question;
+        answersDiv.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+            const card = document.createElement('div');
+            card.className = 'answer-card';
+            card.innerHTML = `<span>${String.fromCharCode(65+idx)}. ${opt}</span>`;
+            card.addEventListener('click', () => handleAnswer(idx, card));
+            answersDiv.appendChild(card);
+        });
+        feedbackDiv.innerHTML = '';
+        currentQSpan.innerText = currentQ+1;
+        nextBtnQuiz.disabled = false;
+    }
+    
+    function handleAnswer(selected, cardElem) {
+        if (answered) { feedbackDiv.innerHTML = "Already answered!"; return; }
+        const isCorrect = (selected === quizData[currentQ].correct);
+        if (isCorrect) {
+            score++;
+            feedbackDiv.innerHTML = '<i class="fas fa-check-circle"></i> Correct! A new photo appears.';
+            feedbackDiv.style.color = '#ff88cc';
+            cardElem.classList.add('selected-correct');
+        } else {
+            const correctAns = quizData[currentQ].options[quizData[currentQ].correct];
+            feedbackDiv.innerHTML = `<i class="fas fa-times-circle"></i> Incorrect. Answer: ${correctAns}.`;
+            feedbackDiv.style.color = '#ffaa88';
+            cardElem.classList.add('selected-wrong');
+            document.querySelectorAll('.answer-card')[quizData[currentQ].correct]?.classList.add('selected-correct');
+        }
+        scoreSpan.innerText = score;
+        updatePrizeGallery();
+        answered = true;
+        document.querySelectorAll('.answer-card').forEach(c => { c.style.pointerEvents = 'none'; c.style.opacity = '0.8'; });
+        if (score === 20) feedbackDiv.innerHTML += " 🎉✨ COSMIC VICTORY! ALL PRIZES UNLOCKED! ✨🎉";
+    }
+    
+    function nextQuiz() {
+        if (!answered && currentQ < quizData.length-1) { feedbackDiv.innerHTML = "⚠️ Select an answer first!"; return; }
+        if (currentQ + 1 < quizData.length) {
+            currentQ++;
+            loadQuiz();
+        } else {
+            if (!answered && currentQ === quizData.length-1) { feedbackDiv.innerHTML = "Answer the final question!"; return; }
+            feedbackDiv.innerHTML = `<i class="fas fa-trophy"></i> Quiz Complete! Score: ${score}/20. ${score === 20 ? "All cosmic photos unlocked!" : "Reach 20 to unlock all prizes."}`;
+            nextBtnQuiz.disabled = true;
+            updatePrizeGallery();
+        }
+    }
+    
+    function restartQuiz() {
+        currentQ = 0;
+        score = 0;
+        answered = false;
+        scoreSpan.innerText = "0";
+        loadQuiz();
+        feedbackDiv.innerHTML = "Quiz restarted. Chase the cosmic prizes!";
+        nextBtnQuiz.disabled = false;
+        updatePrizeGallery();
+        if (window.updateCosmicByScore) window.updateCosmicByScore(0);
+    }
+    
+    nextBtnQuiz.addEventListener('click', nextQuiz);
+    restartBtnQuiz.addEventListener('click', restartQuiz);
+    loadQuiz();
+    updatePrizeGallery();
+    
+    // Tabs switching
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            tabs.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            panels.forEach(panel => panel.classList.remove('active-panel'));
+            document.getElementById(tabId).classList.add('active-panel');
+        });
+    });
+</script>
+</body>
+</html>
